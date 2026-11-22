@@ -1,22 +1,20 @@
+#![allow(clippy::all)]
+
 mod board;
+mod boardtheme;
 mod piece;
 mod vec2;
 mod game;
+mod moverules;
 mod test;
 mod command;
-
-use std::io;
-fn get_line() -> Option<String> {
-    let mut buffer = String::new();
-    let stdin = io::stdin(); // We get `Stdin` here.
-    stdin.read_line(&mut buffer).ok()?;
-    Some(buffer)
-}
+mod config;
 
 fn main() {
     use game::Game;
     let mut curr_game = Game::start_pos();
 
+    use command::get_line;
     let input = get_line();
     
     println!("You inputted: {}", input.unwrap());
