@@ -1,3 +1,4 @@
+use crate::boardtheme::BoardTheme;
 use crate::piece::{PieceColour, PieceType, Piece};
 use crate::vec2::Vec2;
 
@@ -178,5 +179,15 @@ impl Board {
         }
 
         panic!("Could not find the king");
+    }
+
+    pub fn print(&self, theme: &BoardTheme) {
+        
+    }
+}
+
+impl Piece {
+    fn as_char_from_theme(&self, theme: &BoardTheme)  {
+        
     }
 }

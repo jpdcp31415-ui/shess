@@ -1,7 +1,7 @@
 use colored::customcolors::CustomColor;
 use serde::Serialize;
 
-#[derive(Serialize)]
+#[derive(Copy, Clone, Serialize)]
 struct Colour {
     red:   u8,
     green: u8,
@@ -19,16 +19,32 @@ impl Colour {
 }
 
 #[derive(Serialize)]
-struct Config {
-    board_theme: String,
-    board_colour: Colour,
-    space_between_columns: bool,
-    blank_fill_char: char,
-    white_fill_char: char,
-    black_fill_char: char,
+pub struct Config {
+    /* Output Settings */
+    pub board_theme: String,
+    pub board_colour: Colour,
+    pub space_between_columns: bool,
+    pub blank_fill_char: char,
+    pub white_fill_char: char,
+    pub black_fill_char: char,
+    pub error_colour: Colour,
 }
 
 impl Config {
+    pub fn new() -> Config {
+        Config {
+            board_theme: String::from("emoji"),
+            board_colour: Colour { red: 255, green: 255, blue: 255 },
+            space_between_columns: true,
+            blank_fill_char: ' ',
+            white_fill_char: '-',
+            black_fill_char: '#',
+            error_colour: Colour { red: 255, green: 255, blue: 255 },
+        }
+    }
+}
+
+impl ToString for Config {
     fn to_string(&self) -> String {
         toml::to_string(&self).unwrap()
     }

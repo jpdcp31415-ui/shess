@@ -1,6 +1,4 @@
 use crate::vec2::Vec2;
-use crate::moverules::PartUncheckedMove;
-use crate::game::Game;
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum PieceColour {
@@ -54,11 +52,12 @@ pub enum PieceSpecificErr {
 impl ToString for PieceSpecificErr {
     fn to_string(&self) -> String {
         match self {
-            PieceSpecificErr::PawnCannotMoveDiag          => "Pawn cannot move diagonally because there is not piece to attack there".to_string(),
+            PieceSpecificErr::PawnCannotMoveDiag 
+                => "Pawn cannot move diagonally because there is not piece to attack there".to_string(),
             PieceSpecificErr::PawnIsNotInStartingPosition => "Pawn cannot move 2 spaces forward because it has moved before".to_string(),
-            PieceSpecificErr::PawnCannotAttackInFront     => "Pawn cannot attack the pieces that are is in front of it".to_string(),
-            PieceSpecificErr::RookHasMovedBefore          => "Cannot castle because rook has moved before".to_string(),
-            PieceSpecificErr::PiecesInWayOfMove           => "There are pieces is way of your move".to_string(),
+            PieceSpecificErr::PawnCannotAttackInFront => "Pawn cannot attack the pieces that are is in front of it".to_string(),
+            PieceSpecificErr::RookHasMovedBefore => "Cannot castle because rook has moved before".to_string(),
+            PieceSpecificErr::PiecesInWayOfMove => "There are pieces is way of your move".to_string(),
         }
     }
 }
@@ -135,57 +134,6 @@ impl PieceType {
         match self.moves()[0] {
             PieceMove::Direction(..) => true,
             PieceMove::Vector(..)    => false,
-        }
-    }
-
-    pub fn move_cond(&self) -> Box<dyn Fn(&Game, &PartUncheckedMove) -> Result<(), PieceSpecificErr>> {
-        match self {
-            PieceType::Pawn   =>
-                Box::new(|game, mov| {
-                    match mov.move_vec() {
-                        Vec2 {x: 0, y: -1} =>
-                            if mov.attacked().is_blank() {
-                                Ok(())
-                            } else {
-                                Err(PieceSpecificErr::PawnCannotAttackInFront)
-                            },
-                        Vec2 {x: -1, y: -1} | Vec2 {x: 1, y: -1} =>
-                            if !mov.attacked().is_blank() {
-                                Ok(())
-                            } else {
-                                Err(PieceSpecificErr::PawnCannotMoveDiag)
-                            },
-                        Vec2 {x: 0, y: -2} =>
-                            /* Add error for not the pawn not being in the starting position */
-                            if !game.board().at(mov.from_pos() + Vec2 {x: 0, y: -1}).is_blank() {
-                                Err(PieceSpecificErr::PiecesInWayOfMove)
-                            } else if mov.game().board().at(mov.to_pos()).is_blank() {
-                                Err(PieceSpecificErr::PawnCannotAttackInFront)
-                            } else {
-                                Ok(())
-                            }
-                        _ => Ok(()),
-                    }
-                }),
-
-            PieceType::Knight =>
-                Box::new(|_, _| {
-                    Ok(())
-                }),
-
-            PieceType::Bishop | PieceType::Rook | PieceType::Queen =>
-                Box::new(|_, mov| {
-                    if mov.is_clear() {
-                        return Ok(());
-                    } else {
-                        return Err(PieceSpecificErr::PiecesInWayOfMove);
-                    }
-                }),
-
-            PieceType::King   =>
-                Box::new(|_, _| {
-                    todo!()
-                }),
         }
     }
 
