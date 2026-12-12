@@ -18,6 +18,13 @@ pub struct InCheckingMove {
 }
 
 impl InCheckingMove {
+    fn move_vec(&self) -> Vec2<i32> {
+        Vec2 {
+            x: (self.to_pos.x - self.from_pos.x) as i32,
+            y: (self.to_pos.y - self.from_pos.y) as i32,
+        }
+    }
+
     fn to_invalid(&self, move_err: MoveErr) -> InvalidMove {
         InvalidMove {
             from_pos: self.from_pos,
@@ -242,6 +249,12 @@ pub struct InvalidMove {
     to_pos: Vec2<i32>,
     attacked: Option<BoardSpace>,
     move_err: MoveErr,
+}
+
+impl InvalidMove {
+    pub fn move_err(&self) -> MoveErr {
+        self.move_err
+    }
 }
 
 #[derive(Debug, Copy, Clone)]

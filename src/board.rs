@@ -32,111 +32,46 @@ pub struct Board {
 
 impl Board {
     pub fn new() -> Self {
-        type BS = BoardSpace;
+        use std::array::repeat;
         Board {
-            data: [
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-            ]
+            data: repeat(repeat(BoardSpace::Blank))
         }
     }
 
     pub fn start_pos() -> Self {
-        type BS = BoardSpace;
-        type PT = PieceType;
-        type PC = PieceColour;
+        use std::array::repeat;
         Board {
             data: [
                 [
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Rook,   }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Knight, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Bishop, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::King,   }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Queen,  }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Bishop, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Knight, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Rook,   })
-                ],
+                    PieceType::Rook, PieceType::Knight, PieceType::Bishop, PieceType::King,
+                    PieceType::Queen, PieceType::Bishop, PieceType::Knight, PieceType::Rook,
+                ].map(|t| BoardSpace::Some( Piece {
+                    colour: PieceColour::Black,
+                    piece_type: t,
+                })),
+
+                repeat::<_, 8>(PieceType::Pawn).map(|t| BoardSpace::Some( Piece {
+                    colour: PieceColour::Black,
+                    piece_type: t,
+                })),
+
+                repeat::<_, 8>(BoardSpace::Blank),
+                repeat::<_, 8>(BoardSpace::Blank),
+                repeat::<_, 8>(BoardSpace::Blank),
+                repeat::<_, 8>(BoardSpace::Blank),
+
+                repeat::<_, 8>(PieceType::Pawn).map(|t| BoardSpace::Some( Piece {
+                    colour: PieceColour::Black,
+                    piece_type: t,
+                })),
 
                 [
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::Black, piece_type: PT::Pawn, })
-                ],
-
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-                [
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank,
-                    BS::Blank, BS::Blank, BS::Blank, BS::Blank
-                ],
-
-                [
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Pawn, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Pawn, })
-                ],
-
-                [
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Rook,   }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Knight, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Bishop, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::King,   }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Queen,  }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Bishop, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Knight, }),
-                    BS::Some( Piece { colour: PC::White, piece_type: PT::Rook,   })
-                ],
+                    PieceType::Rook, PieceType::Knight, PieceType::Bishop, PieceType::King,
+                    PieceType::Queen, PieceType::Bishop, PieceType::Knight, PieceType::Rook,
+                ].map(|t| BoardSpace::Some( Piece {
+                    colour: PieceColour::Black,
+                    piece_type: t,
+                })),
             ]
         }
     }            
@@ -181,13 +116,13 @@ impl Board {
         panic!("Could not find the king");
     }
 
-    pub fn print(&self, theme: &BoardTheme) {
-        
-    }
-}
-
-impl Piece {
-    fn as_char_from_theme(&self, theme: &BoardTheme)  {
-        
+    pub fn loop_all_spaces<T>(&self, func: T)
+    where T: Fn(BoardSpace)
+    {
+        for row in self.data {
+            for space in row {
+                func(space);
+            }
+        }
     }
 }

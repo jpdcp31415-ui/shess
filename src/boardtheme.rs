@@ -1,176 +1,287 @@
-use crate::piece::{PieceColour, PieceType, Piece};
-
-#[derive(Clone)]
-struct StrTile<'a> {
-    data: &'a [&'static str],
+#[derive(Clone, Debug)]
+struct StrTile {
+    data: Vec<String>,
 }
 
-impl StrTile<'_> {
-    fn replaced_fill(&self, fill_char: char) -> Self {
-        self.data.iter().map(|row|
-            col.chars().map(|ch|
-                if fill_char == ch {
-                    return fill_char;
-                } else {
-                    return ch;
-                }
-            )
-        ).collect()
+#[derive(Copy, Clone)]
+struct StrTileFillArgs {
+    width: usize,
+    height: usize,
+    fill: char,
+}
+
+impl StrTile {
+    fn from(data: &Vec<String>) -> Self {
+        assert!(data.len() > 0);
+
+        let line_len = data[0].chars().count();
+        for line in data {
+            assert!(line.len() > 0);
+            if line.chars().count() != line_len {
+                panic!("Cannot have a StrTile with different lengths, {}: {} != {}: {}", data[0], line_len, line, line.len());
+            }
+        }
+
+        Self {
+            data: data.clone(),
+        }
     }
 
-    fn replaced_fill_if_some(&self, fill_char: Option<char>) -> Self {
-        match fill_char {
-            Some(fill) => self.replaced_fill(fill),
+    fn filled_with(args: StrTileFillArgs) -> Self {
+        let mut data: Vec<String> = vec![];
+        for _ in 0..args.height {
+            let _ = data.push_mut(args.fill.to_string().repeat(args.width));
+        }
+        StrTile { data }
+    }
+
+    fn num_columns(&self) -> usize {
+        self.data[0].chars().count()
+    }
+
+    fn num_lines(&self) -> usize {
+        self.data.len()
+    }
+
+    fn replaced_fill(&self, fill_char: char, to_char: char) -> Self {
+        let mut copy = self.clone();
+        for row in copy.data.iter_mut() {
+            *row = row.replace(fill_char, &to_char.to_string());
+        }
+        copy
+    }
+
+    fn replaced_fill_if_some(&self, fill_from_to: Option<CharFillReplace>) -> Self {
+        match fill_from_to {
+            Some(CharFillReplace { from_char, to_char }) => self.replaced_fill(from_char, to_char),
             None => self.clone(),
         }
     }
 }
 
-struct Map12ToStrTile<'a> {
+#[derive(Clone, Debug)]
+struct Map12ToStrTile {
             /*  white  *//*  black  */
-    pawn:   (StrTile<'a>, StrTile<'a>),
-    knight: (StrTile<'a>, StrTile<'a>),
-    bishop: (StrTile<'a>, StrTile<'a>),
-    rook:   (StrTile<'a>, StrTile<'a>),
-    queen:  (StrTile<'a>, StrTile<'a>),
-    king:   (StrTile<'a>, StrTile<'a>),
+    pawn:   (StrTile, StrTile),
+    knight: (StrTile, StrTile),
+    bishop: (StrTile, StrTile),
+    rook:   (StrTile, StrTile),
+    queen:  (StrTile, StrTile),
+    king:   (StrTile, StrTile),
 }
 
-struct Map6ToStrTile<'a> {
-    pawn:   StrTile<'a>,
-    knight: StrTile<'a>,
-    bishop: StrTile<'a>,
-    rook:   StrTile<'a>,
-    queen:  StrTile<'a>,
-    king:   StrTile<'a>,
+use crate::piece::{Piece, PieceColour};
+impl Map12ToStrTile {
+    fn map_to_tile(&self, piece: Piece) -> StrTile {
+        use crate::piece::{PieceColour, PieceType};
+        match piece {
+            Piece { colour: PieceColour::White, piece_type: PieceType::Pawn   } => self.pawn.0.clone(),
+            Piece { colour: PieceColour::White, piece_type: PieceType::Knight } => self.knight.0.clone(),
+            Piece { colour: PieceColour::White, piece_type: PieceType::Bishop } => self.bishop.0.clone(),
+            Piece { colour: PieceColour::White, piece_type: PieceType::Rook   } => self.rook.0.clone(),
+            Piece { colour: PieceColour::White, piece_type: PieceType::Queen  } => self.queen.0.clone(),
+            Piece { colour: PieceColour::White, piece_type: PieceType::King   } => self.king.0.clone(),
+
+            Piece { colour: PieceColour::Black, piece_type: PieceType::Pawn   } => self.pawn.1.clone(),
+            Piece { colour: PieceColour::Black, piece_type: PieceType::Knight } => self.knight.1.clone(),
+            Piece { colour: PieceColour::Black, piece_type: PieceType::Bishop } => self.bishop.1.clone(),
+            Piece { colour: PieceColour::Black, piece_type: PieceType::Rook   } => self.rook.1.clone(),
+            Piece { colour: PieceColour::Black, piece_type: PieceType::Queen  } => self.queen.1.clone(),
+            Piece { colour: PieceColour::Black, piece_type: PieceType::King   } => self.king.1.clone(),
+        }
+    }
 }
 
-enum PieceToTileType<'a> {
-    NoFill(Map12ToStrTile<'a>),
+#[derive(Clone, Debug)]
+struct Map6ToStrTile {
+    pawn:   StrTile,
+    knight: StrTile,
+    bishop: StrTile,
+    rook:   StrTile,
+    queen:  StrTile,
+    king:   StrTile,
+}
+
+impl Map6ToStrTile {
+    fn map_to_tile(&self, piece: Piece, fill_from_to: Option<CharFillReplace>) -> StrTile {
+        use crate::piece::{PieceColour, PieceType};
+        match piece {
+            Piece { piece_type: PieceType::Pawn,   .. } => self.pawn.replaced_fill_if_some(fill_from_to),
+            Piece { piece_type: PieceType::Knight, .. } => self.knight.replaced_fill_if_some(fill_from_to),
+            Piece { piece_type: PieceType::Bishop, .. } => self.bishop.replaced_fill_if_some(fill_from_to),
+            Piece { piece_type: PieceType::Rook,   .. } => self.rook.replaced_fill_if_some(fill_from_to),
+            Piece { piece_type: PieceType::Queen,  .. } => self.queen.replaced_fill_if_some(fill_from_to),
+            Piece { piece_type: PieceType::King,   .. } => self.king.replaced_fill_if_some(fill_from_to),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+enum PieceToTileType {
+    NoFill(Map12ToStrTile),
     WithFill {
-        data: Map6ToStrTile<'a>,
+        map: Map6ToStrTile,
         fill_char: Option<char>
     },
 }
 
-pub struct BoardTheme<'a> {
-    name: &'static str,
-    piece_to_tile: PieceToTileType<'a>,
+impl PieceToTileType {
+    fn map_to_tile(&self, space: BoardSpace, tile_fill_replace: StrTileFillReplace) -> StrTile {
+        if space.is_blank() {
+            return StrTile::filled_with(tile_fill_replace.blank);
+        }
+
+        let piece = space.as_piece();
+        match self {
+            PieceToTileType::NoFill(map) => map.map_to_tile(piece),
+            PieceToTileType::WithFill { map, fill_char } if piece.colour == PieceColour::White => map.map_to_tile(piece, tile_fill_replace.white),
+            PieceToTileType::WithFill { map, fill_char } if piece.colour == PieceColour::Black => map.map_to_tile(piece, tile_fill_replace.black),
+            _ => unreachable!(),
+        }
+    }
 }
 
-static ALL_BOARD_THEMES: [BoardTheme; 4] = [
-    BoardTheme {
-        name: "1char",
-        piece_to_tile: PieceToTileType::NoFill(
-            Map12ToStrTile {
-                pawn:   (StrTile { data: &["p"] }, StrTile { data: &["P"] }),
-                knight: (StrTile { data: &["n"] }, StrTile { data: &["N"] }),
-                bishop: (StrTile { data: &["b"] }, StrTile { data: &["B"] }),
-                rook:   (StrTile { data: &["r"] }, StrTile { data: &["R"] }),
-                queen:  (StrTile { data: &["q"] }, StrTile { data: &["Q"] }),
-                king:   (StrTile { data: &["k"] }, StrTile { data: &["K"] }),
-            }
-        ),
-    },
+#[derive(lone, Debug)]
+pub struct BoardTheme {
+    name: &'static str,
+    piece_to_tile: PieceToTileType,
+}
 
-    BoardTheme {
-        name: "2chars",
-        piece_to_tile: PieceToTileType::NoFill(
-            Map12ToStrTile {
-                pawn:   (StrTile { data: &["wp"] }, StrTile { data: &["bp"] }),
-                knight: (StrTile { data: &["wn"] }, StrTile { data: &["bn"] }),
-                bishop: (StrTile { data: &["wb"] }, StrTile { data: &["bb"] }),
-                rook:   (StrTile { data: &["wr"] }, StrTile { data: &["br"] }),
-                queen:  (StrTile { data: &["wq"] }, StrTile { data: &["bq"] }),
-                king:   (StrTile { data: &["wk"] }, StrTile { data: &["bk"] }),
-            }
-        ),
-    },
+#[derive(Copy, Clone)]
+struct CharFillReplace {
+    from_char: char,
+    to_char: char,
+}
 
-    BoardTheme {
-        name: "emoji",
-        piece_to_tile: PieceToTileType::NoFill(
-            Map12ToStrTile {
-                pawn:   (StrTile { data: &["\u{265F}"] }, StrTile { data: &["\u{2659}"] }),
-                knight: (StrTile { data: &["\u{265E}"] }, StrTile { data: &["\u{2658}"] }),
-                bishop: (StrTile { data: &["\u{265D}"] }, StrTile { data: &["\u{2657}"] }),
-                rook:   (StrTile { data: &["\u{265C}"] }, StrTile { data: &["\u{2656}"] }),
-                queen:  (StrTile { data: &["\u{265B}"] }, StrTile { data: &["\u{2655}"] }),
-                king:   (StrTile { data: &["\u{265A}"] }, StrTile { data: &["\u{2654}"] }),
-            }
-        )},
+#[derive(Copy, Clone)]
+struct StrTileFillReplace {
+    blank: StrTileFillArgs,
+    white: Option<CharFillReplace>,
+    black: Option<CharFillReplace>,
+}
 
-    BoardTheme {
-        name: "good",
-        piece_to_tile: PieceToTileType::WithFill{
-            data: Map6ToStrTile {
-                pawn:
-                    StrTile {data: &[
-                        "  O  ",
-                        " (f) ",
-                        " (f) ",
-                        "(fff)",
-                    ]},
-
-                knight:
-                    StrTile {data: &[
-                        " __^ ",
-                        "/o##\\",
-                        "%\\##|",
-                        "(##)",
-                        "(ff)",
-                    ]},
-
-                bishop:
-                    StrTile {data: &[
-                        "  0  ",
-                        " /f\\ ",
-                        " |f| ",
-                        "(fff)",
-                    ]},
-
-                rook:
-                    StrTile {data: &[
-                        "U U U",
-                        "(fff)",
-                        " |f| ",
-                        "[fff]",
-                    ]},
-
-                queen:
-                    StrTile {data: &[
-                        "o O o",
-                       "\\fff/",
-                        " |f| ",
-                        "(fff)",
-                    ]},
-
-                king:
-                    StrTile {data: &[
-                        " _+_ ",
-                        "(fff)",
-                        " |f| ",
-                        "(fff)",
-                    ]},
-            },
-            fill_char: Some('f'),
-        },
-    },
-];
-
-impl BoardTheme<'_> {
-    pub fn find(name: &str) -> Option<&BoardTheme> {
-        ALL_BOARD_THEMES.iter().find(|theme| theme.name == name)
+use crate::board::{Board, BoardSpace};
+impl BoardTheme {
+    fn new(name: &'static str, piece_to_tile: PieceToTileType) -> Self {
+        // add the same columns and lines condition
+        Self { name, piece_to_tile }
     }
 
-    pub fn tile_for(&self, piece: Piece) -> StrTile {
-        match self.piece_to_tile {
-            PieceToTileType::NoFill(map) =>
-                match piece {
-                    Piece { colour: PieceColour::White, piece_type: PieceType::Pawn } => map.pawn.0,
+    pub fn get_all() -> Vec<Self> {
+        vec![
+            BoardTheme {
+                name: "1char",
+                piece_to_tile: PieceToTileType::NoFill(
+                    Map12ToStrTile {
+                        pawn:   (StrTile::from( &vec!["p".to_string()] ), StrTile::from( &vec!["P".to_string()] )),
+                        knight: (StrTile::from( &vec!["n".to_string()] ), StrTile::from( &vec!["N".to_string()] )),
+                        bishop: (StrTile::from( &vec!["b".to_string()] ), StrTile::from( &vec!["B".to_string()] )),
+                        rook:   (StrTile::from( &vec!["r".to_string()] ), StrTile::from( &vec!["R".to_string()] )),
+                        queen:  (StrTile::from( &vec!["q".to_string()] ), StrTile::from( &vec!["Q".to_string()] )),
+                        king:   (StrTile::from( &vec!["k".to_string()] ), StrTile::from( &vec!["K".to_string()] )),
+                    }
+                ),
+            },
+
+            BoardTheme {
+                name: "2chars",
+                piece_to_tile: PieceToTileType::NoFill(
+                    Map12ToStrTile {
+                        pawn:   (StrTile::from( &vec!["wp".to_string()] ), StrTile::from( &vec!["bp".to_string()] )),
+                        knight: (StrTile::from( &vec!["wn".to_string()] ), StrTile::from( &vec!["bn".to_string()] )),
+                        bishop: (StrTile::from( &vec!["wb".to_string()] ), StrTile::from( &vec!["bb".to_string()] )),
+                        rook:   (StrTile::from( &vec!["wr".to_string()] ), StrTile::from( &vec!["br".to_string()] )),
+                        queen:  (StrTile::from( &vec!["wq".to_string()] ), StrTile::from( &vec!["bq".to_string()] )),
+                        king:   (StrTile::from( &vec!["wk".to_string()] ), StrTile::from( &vec!["bk".to_string()] )),
+                    }
+                ),
+            },
+
+            BoardTheme {
+                name: "emoji",
+                piece_to_tile: PieceToTileType::NoFill(
+                    Map12ToStrTile {
+                        pawn:   (StrTile::from( &vec!["\u{265F}".to_string()] ), StrTile::from( &vec!["\u{2659}".to_string()] )),
+                        knight: (StrTile::from( &vec!["\u{265E}".to_string()] ), StrTile::from( &vec!["\u{2658}".to_string()] )),
+                        bishop: (StrTile::from( &vec!["\u{265D}".to_string()] ), StrTile::from( &vec!["\u{2657}".to_string()] )),
+                        rook:   (StrTile::from( &vec!["\u{265C}".to_string()] ), StrTile::from( &vec!["\u{2656}".to_string()] )),
+                        queen:  (StrTile::from( &vec!["\u{265B}".to_string()] ), StrTile::from( &vec!["\u{2655}".to_string()] )),
+                        king:   (StrTile::from( &vec!["\u{265A}".to_string()] ), StrTile::from( &vec!["\u{2654}".to_string()] )),
+                    }
+                )},
+
+            BoardTheme {
+                name: "good",
+                piece_to_tile: PieceToTileType::WithFill {
+                    map: Map6ToStrTile {
+                        pawn:
+                            StrTile::from(&vec![
+                                "  o  ".to_string(),
+                                "  0  ".to_string(),
+                                " (f) ".to_string(),
+                                " (f) ".to_string(),
+                                "(fff)".to_string(),
+                            ]),
+
+                        knight:
+                            StrTile::from(&vec![
+                                " __^ ".to_string(),
+                              r#"/o##\"#.to_string(),
+                              r#"%\##|"#.to_string(),
+                                " (##)".to_string(),
+                                " (ff)".to_string(),
+                            ]),
+
+                        bishop:
+                            StrTile::from(&vec![
+                                "  0  ".to_string(),
+                              r#" /f\ "#.to_string(),
+                                " |f| ".to_string(),
+                                " |f| ".to_string(),
+                                "(fff)".to_string(),
+                            ]),
+
+                        rook:
+                            StrTile::from(&vec![
+                                "U U U".to_string(),
+                                "(fff)".to_string(),
+                                " |f| ".to_string(),
+                                " |f| ".to_string(),
+                                "[fff]".to_string(),
+                            ]),
+
+                        queen:
+                            StrTile::from(&vec![
+                                "o O o".to_string(),
+                              r#"\fff/"#.to_string(),
+                                " |f| ".to_string(),
+                                " |f| ".to_string(),
+                                "(fff)".to_string(),
+                            ]),
+
+                        king:
+                            StrTile::from(&vec![
+                                " _+_ ".to_string(),
+                                "( | )".to_string(),
+                                " *f* ".to_string(),
+                                " |f| ".to_string(),
+                                "(fff)".to_string(),
+                            ]),
+                    },
+                    fill_char: Some('f'),
                 },
-            PieceToTileType::WithFill { data, fill_char } =>
-                data
-        }
+            },
+        ]
+    }
+
+    pub fn print_board(&self, board: &Board) {
+    }
+
+    pub fn find(name: &str) -> Option<BoardTheme> {
+        Self::get_all().iter().find(|theme| theme.name == name).map(|t| t.clone())
+    }
+
+    pub fn tile_for(&self, space: BoardSpace, theme_settings: StrTileFillReplace) -> StrTile {
+        self.piece_to_tile.map_to_tile(space, theme_settings)
     }
 }

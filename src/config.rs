@@ -1,7 +1,7 @@
 use colored::customcolors::CustomColor;
 use serde::Serialize;
 
-#[derive(Copy, Clone, Serialize)]
+#[derive(Copy, Debug, Clone, Serialize)]
 struct Colour {
     red:   u8,
     green: u8,
@@ -18,7 +18,7 @@ impl Colour {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Config {
     /* Output Settings */
     pub board_theme: String,
