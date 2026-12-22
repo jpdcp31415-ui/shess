@@ -16,5 +16,4 @@ mod config;
 fn main() {
     use command::program_loop;
     program_loop();
-    println!("Bye bye!");
 }

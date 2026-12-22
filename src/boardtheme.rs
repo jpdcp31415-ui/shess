@@ -18,7 +18,7 @@ impl StrTile {
         for line in data {
             assert!(line.len() > 0);
             if line.chars().count() != line_len {
-                panic!("Cannot have a StrTile with different lengths, {}: {} != {}: {}", data[0], line_len, line, line.len());
+                panic!("Cannot have a StrTile with different lengths, {}: {} != {}: {}", data.first().unwrap(), line_len, line, line.len());
             }
         }
 
@@ -70,6 +70,8 @@ struct Map12ToStrTile {
     king:   (StrTile, StrTile),
 }
 
+use std::str::FromStr;
+
 use crate::piece::{Piece, PieceColour};
 impl Map12ToStrTile {
     fn map_to_tile(&self, piece: Piece) -> StrTile {
@@ -104,7 +106,7 @@ struct Map6ToStrTile {
 
 impl Map6ToStrTile {
     fn map_to_tile(&self, piece: Piece, fill_from_to: Option<CharFillReplace>) -> StrTile {
-        use crate::piece::{PieceColour, PieceType};
+        use crate::piece::PieceType;
         match piece {
             Piece { piece_type: PieceType::Pawn,   .. } => self.pawn.replaced_fill_if_some(fill_from_to),
             Piece { piece_type: PieceType::Knight, .. } => self.knight.replaced_fill_if_some(fill_from_to),
@@ -125,6 +127,7 @@ enum PieceToTileType {
     },
 }
 
+use crate::board::BoardSpace;
 impl PieceToTileType {
     fn map_to_tile(&self, space: BoardSpace, tile_fill_replace: StrTileFillReplace) -> StrTile {
         if space.is_blank() {
@@ -134,17 +137,13 @@ impl PieceToTileType {
         let piece = space.as_piece();
         match self {
             PieceToTileType::NoFill(map) => map.map_to_tile(piece),
-            PieceToTileType::WithFill { map, fill_char } if piece.colour == PieceColour::White => map.map_to_tile(piece, tile_fill_replace.white),
-            PieceToTileType::WithFill { map, fill_char } if piece.colour == PieceColour::Black => map.map_to_tile(piece, tile_fill_replace.black),
+            PieceToTileType::WithFill { map, fill_char } if piece.colour == PieceColour::White =>
+                map.map_to_tile(piece, tile_fill_replace.white),
+            PieceToTileType::WithFill { map, fill_char } if piece.colour == PieceColour::Black =>
+                map.map_to_tile(piece, tile_fill_replace.black),
             _ => unreachable!(),
         }
     }
-}
-
-#[derive(lone, Debug)]
-pub struct BoardTheme {
-    name: &'static str,
-    piece_to_tile: PieceToTileType,
 }
 
 #[derive(Copy, Clone)]
@@ -160,18 +159,47 @@ struct StrTileFillReplace {
     black: Option<CharFillReplace>,
 }
 
-use crate::board::{Board, BoardSpace};
-impl BoardTheme {
-    fn new(name: &'static str, piece_to_tile: PieceToTileType) -> Self {
-        // add the same columns and lines condition
-        Self { name, piece_to_tile }
+mod theme {
+    use string_types::IdentifierStr;
+    use super::PieceToTileType;
+    #[derive(Clone, Debug)]
+    pub struct BoardTheme {
+        name: IdentifierStr,
+        piece_to_tile: PieceToTileType,
     }
 
-    pub fn get_all() -> Vec<Self> {
+    use crate::board::{Board, BoardSpace};
+    use super::{StrTile, StrTileFillReplace};
+    impl BoardTheme {
+        pub fn new(name: IdentifierStr, piece_to_tile: PieceToTileType) -> Self {
+            // add the same columns and lines condition
+            Self { name, piece_to_tile }
+        }
+
+        pub fn name(&self) -> IdentifierStr {
+            self.name.clone()
+        }
+
+        pub fn print_board(&self, board: &Board) {
+        }
+
+        pub fn tile_for(&self, space: BoardSpace, theme_settings: StrTileFillReplace) -> StrTile {
+            self.piece_to_tile.map_to_tile(space, theme_settings)
+        }
+    }
+}
+
+pub struct AllBoardThemes;
+
+use string_types::IdentifierStr;
+use theme::BoardTheme;
+impl AllBoardThemes {
+    pub fn get() -> Vec<BoardTheme> {
         vec![
-            BoardTheme {
-                name: "1char",
-                piece_to_tile: PieceToTileType::NoFill(
+            BoardTheme::new(
+                IdentifierStr::from_str("1char")
+                    .expect("could not create board theme name because it is invalid"),
+                PieceToTileType::NoFill(
                     Map12ToStrTile {
                         pawn:   (StrTile::from( &vec!["p".to_string()] ), StrTile::from( &vec!["P".to_string()] )),
                         knight: (StrTile::from( &vec!["n".to_string()] ), StrTile::from( &vec!["N".to_string()] )),
@@ -181,11 +209,12 @@ impl BoardTheme {
                         king:   (StrTile::from( &vec!["k".to_string()] ), StrTile::from( &vec!["K".to_string()] )),
                     }
                 ),
-            },
+            ),
 
-            BoardTheme {
-                name: "2chars",
-                piece_to_tile: PieceToTileType::NoFill(
+            BoardTheme::new(
+                IdentifierStr::from_str("2chars")
+                    .expect("could not create board theme name because it is not valid"),
+                PieceToTileType::NoFill(
                     Map12ToStrTile {
                         pawn:   (StrTile::from( &vec!["wp".to_string()] ), StrTile::from( &vec!["bp".to_string()] )),
                         knight: (StrTile::from( &vec!["wn".to_string()] ), StrTile::from( &vec!["bn".to_string()] )),
@@ -195,11 +224,12 @@ impl BoardTheme {
                         king:   (StrTile::from( &vec!["wk".to_string()] ), StrTile::from( &vec!["bk".to_string()] )),
                     }
                 ),
-            },
+            ),
 
-            BoardTheme {
-                name: "emoji",
-                piece_to_tile: PieceToTileType::NoFill(
+            BoardTheme::new(
+                IdentifierStr::from_str("emoji")
+                    .expect("could not create board theme name because it is not valid"),
+                PieceToTileType::NoFill(
                     Map12ToStrTile {
                         pawn:   (StrTile::from( &vec!["\u{265F}".to_string()] ), StrTile::from( &vec!["\u{2659}".to_string()] )),
                         knight: (StrTile::from( &vec!["\u{265E}".to_string()] ), StrTile::from( &vec!["\u{2658}".to_string()] )),
@@ -208,11 +238,13 @@ impl BoardTheme {
                         queen:  (StrTile::from( &vec!["\u{265B}".to_string()] ), StrTile::from( &vec!["\u{2655}".to_string()] )),
                         king:   (StrTile::from( &vec!["\u{265A}".to_string()] ), StrTile::from( &vec!["\u{2654}".to_string()] )),
                     }
-                )},
+                )
+            ),
 
-            BoardTheme {
-                name: "good",
-                piece_to_tile: PieceToTileType::WithFill {
+            BoardTheme::new(
+                IdentifierStr::from_str("good")
+                    .expect("could not create board theme name because it is not valid"),
+                PieceToTileType::WithFill {
                     map: Map6ToStrTile {
                         pawn:
                             StrTile::from(&vec![
@@ -270,18 +302,11 @@ impl BoardTheme {
                     },
                     fill_char: Some('f'),
                 },
-            },
+            ),
         ]
     }
 
-    pub fn print_board(&self, board: &Board) {
-    }
-
-    pub fn find(name: &str) -> Option<BoardTheme> {
-        Self::get_all().iter().find(|theme| theme.name == name).map(|t| t.clone())
-    }
-
-    pub fn tile_for(&self, space: BoardSpace, theme_settings: StrTileFillReplace) -> StrTile {
-        self.piece_to_tile.map_to_tile(space, theme_settings)
+    pub fn find(name: IdentifierStr) -> Option<BoardTheme> {
+        Self::get().iter().find(|theme| theme.name() == name).map(|t| t.clone())
     }
 }

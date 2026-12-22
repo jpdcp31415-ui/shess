@@ -1,4 +1,3 @@
-use crate::boardtheme::BoardTheme;
 use crate::piece::{PieceColour, PieceType, Piece};
 use crate::vec2::Vec2;
 
