@@ -15,7 +15,8 @@ impl PieceColour {
     }
 }
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+use strum::EnumIter;
+#[derive(Debug, Copy, Clone, PartialEq, EnumIter)]
 pub enum PieceType {
     Pawn,
     Knight,
@@ -137,35 +138,6 @@ impl PieceType {
         }
     }
 
-    pub fn loop_all<T>(func: T)
-    where
-        T: Fn(PieceType)
-    {
-        func(PieceType::Pawn);
-        func(PieceType::Knight);
-        func(PieceType::Bishop);
-        func(PieceType::Rook);
-        func(PieceType::Queen);
-        func(PieceType::King);
-    }
-
-    pub fn loop_all_moves<T>(&self, func: T)
-    where
-        T: Fn(Vec2<i32>)
-    {
-        for mv in self.moves() {
-            match mv {
-                PieceMove::Vector(v)          => func(v),
-                PieceMove::Direction(d, None) =>
-                    for _ in 1..8 {
-                        func(d);
-                    }
-                _ => panic!("Please do not provide a steps number for the piece move array"),
-            }
-        }
-
-    }
-
     pub fn any_moves<T>(&self, func: T) -> bool
     where
         T: Fn(Vec2<i32>) -> bool
@@ -184,30 +156,6 @@ impl PieceType {
             }
         }
         false
-    }
-
-    pub fn all<F>(func: F) -> bool
-    where
-        F: Fn(Self) -> bool
-    {
-        func(PieceType::Pawn)   &&
-        func(PieceType::Knight) &&
-        func(PieceType::Bishop) &&
-        func(PieceType::Rook)   &&
-        func(PieceType::Queen)  &&
-        func(PieceType::King)
-    }
-
-    pub fn any<F>(func: F) -> bool
-    where
-        F: Fn(Self) -> bool
-    {
-        func(PieceType::Pawn)   ||
-        func(PieceType::Knight) ||
-        func(PieceType::Bishop) ||
-        func(PieceType::Rook)   ||
-        func(PieceType::Queen)  ||
-        func(PieceType::King)
     }
 }
 

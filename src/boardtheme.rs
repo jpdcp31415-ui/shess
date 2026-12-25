@@ -1,8 +1,3 @@
-#[derive(Clone, Debug)]
-struct StrTile {
-    data: Vec<String>,
-}
-
 #[derive(Copy, Clone)]
 struct StrTileFillArgs {
     width: usize,
@@ -10,55 +5,68 @@ struct StrTileFillArgs {
     fill: char,
 }
 
-impl StrTile {
-    fn from(data: &Vec<String>) -> Self {
-        assert!(data.len() > 0);
+mod tile {
+    #[derive(Clone, Debug)]
+    pub struct StrTile {
+        data: Vec<String>,
+    }
 
-        let line_len = data[0].chars().count();
-        for line in data {
-            assert!(line.len() > 0);
-            if line.chars().count() != line_len {
-                panic!("Cannot have a StrTile with different lengths, {}: {} != {}: {}", data.first().unwrap(), line_len, line, line.len());
+    use super::{StrTileFillArgs, CharFillReplace};
+    impl StrTile {
+        pub fn from(data: &Vec<String>) -> Self {
+            assert!(data.len() > 0);
+
+            let line_len = data[0].chars().count();
+            for line in data {
+                assert!(line.len() > 0);
+                if line.chars().count() != line_len {
+                    panic!("Cannot have a StrTile with different lengths, {}: {} != {}: {}", data.first().unwrap(), line_len, line, line.len());
+                }
+            }
+
+            Self {
+                data: data.clone(),
             }
         }
 
-        Self {
-            data: data.clone(),
+        pub fn get_row(&self, index: usize) -> String {
+            self.data[index].clone()
         }
-    }
 
-    fn filled_with(args: StrTileFillArgs) -> Self {
-        let mut data: Vec<String> = vec![];
-        for _ in 0..args.height {
-            let _ = data.push_mut(args.fill.to_string().repeat(args.width));
+        pub fn filled_with(args: StrTileFillArgs) -> Self {
+            let mut data: Vec<String> = vec![];
+            for _ in 0..args.height {
+                let _ = data.push_mut(args.fill.to_string().repeat(args.width));
+            }
+            StrTile { data }
         }
-        StrTile { data }
-    }
 
-    fn num_columns(&self) -> usize {
-        self.data[0].chars().count()
-    }
-
-    fn num_lines(&self) -> usize {
-        self.data.len()
-    }
-
-    fn replaced_fill(&self, fill_char: char, to_char: char) -> Self {
-        let mut copy = self.clone();
-        for row in copy.data.iter_mut() {
-            *row = row.replace(fill_char, &to_char.to_string());
+        pub fn num_columns(&self) -> usize {
+            self.data[0].chars().count()
         }
-        copy
-    }
 
-    fn replaced_fill_if_some(&self, fill_from_to: Option<CharFillReplace>) -> Self {
-        match fill_from_to {
-            Some(CharFillReplace { from_char, to_char }) => self.replaced_fill(from_char, to_char),
-            None => self.clone(),
+        pub fn num_lines(&self) -> usize {
+            self.data.len()
+        }
+
+        pub fn replaced_fill(&self, fill_char: char, to_char: char) -> Self {
+            let mut copy = self.clone();
+            for row in copy.data.iter_mut() {
+                *row = row.replace(fill_char, &to_char.to_string());
+            }
+            copy
+        }
+
+        pub fn replaced_fill_if_some(&self, fill_from_to: Option<CharFillReplace>) -> Self {
+            match fill_from_to {
+                Some(CharFillReplace { from_char, to_char }) => self.replaced_fill(from_char, to_char),
+                None => self.clone(),
+            }
         }
     }
 }
 
+use tile::StrTile;
 #[derive(Clone, Debug)]
 struct Map12ToStrTile {
             /*  white  *//*  black  */

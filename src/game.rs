@@ -1,3 +1,5 @@
+use strum::IntoEnumIterator;
+
 use crate::piece::{PieceColour, PieceType};
 use crate::board::Board;
 use crate::moverules::{InputtedMove, ValidMove};
@@ -29,7 +31,7 @@ impl Game {
     pub fn is_in_check(&self) -> bool {
         let king_pos = self.board.king_pos(self.player
             .expect("There needs to be a player playing for this to work"));
-        PieceType::any(|p|
+        PieceType::iter().any(|p|
             p.any_moves(|m| {
                 let poss_move =
                     InputtedMove {

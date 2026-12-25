@@ -14,6 +14,38 @@ mod command;
 mod config;
 
 fn main() {
+    use colored::Colorize;
+
+    // Welcome message
+    println!(
+r#"    Welcome to {}
+     ,-=o#######o=-,
+    //             \\
+    I|   |_   o    |I
+    I|  (|    0    |I
+    I|   |)  (-)   |I
+    I|  -|  (---)  |I
+    \\             //
+     '-=o#######o=-'
+     "#, r#"
+.--- .   . ,---- .--- .---  .
+\    |   | |     \    \    /#\
+ \   |___| |__    \    \   \#/
+  ;  |   | |       ;    ;   v
+  ;  |   | |       ;    ;    
+--   '   ' '---- --   --    0
+     "#.blue().bold());
+
+    println!(
+"Shess is a program for playing chess
+but only using linux-like commands:
+eg.: `mv <pos-x> <pos-y> <mov-x> <mov-y>`
+ - `pos` is the position from a place in the board
+ - `mov` is the diference from the place moving form
+   to the position moving to
+
+Use `help <command>` to get text about a command");
+
     use command::program_loop;
     program_loop();
 }
