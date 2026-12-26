@@ -79,10 +79,6 @@ impl Display for KnownError {
 }
 
 type CommandResult = Result<Option<CommandMessage>, Option<KnownError>>;
-struct CommandReturn<'a> {
-    prog_vars: ProgramVariables<'a>,
-    result: CommandResult,
-}
 
 struct CommandLineArguments(Vec<String>);
 impl From<Vec<String>> for CommandLineArguments {
@@ -120,7 +116,12 @@ trait Command {
     fn name(&self) -> &'static str;
     fn about(&self) -> &'static str;
     fn usage(&self) -> Option<&'static str>;
-    fn run<'a>(&'a self, prog_vars: ProgramVariables<'a>, args: &CommandLineArguments) -> CommandReturn<'a>;
+    fn run(
+        &self,
+        immut_vars: &ImmutProgVars,
+        mut_vars: &mut MutProgVars,
+        args: &CommandLineArguments
+    ) -> CommandResult;
 }
 
 /*    COMMANDS WITH ARGUMENTS    */
@@ -134,7 +135,12 @@ impl Command for MoveCommand {
     fn about(&self) -> &'static str { "A command for moving pieces around" }
     fn usage(&self) -> Option<&'static str> { Some("[pos-x] [pos-y] [mov-x] [mov-y]") }
 
-    fn run<'a>(&'a self, mut prog_vars: ProgramVariables<'a>, args: &CommandLineArguments) -> CommandReturn<'a> {
+    fn run(
+        &self,
+        _: &ImmutProgVars,
+        mut_vars: &mut MutProgVars,
+        args: &CommandLineArguments
+    ) -> CommandResult {
         use clap::Parser;
         #[derive(Parser)]
         struct MoveCmdArgs {
@@ -148,7 +154,7 @@ impl Command for MoveCommand {
     
         if parsed_input_res.is_err() {
             let err = parsed_input_res.err().unwrap().kind();
-            return prog_vars.with_result(Err(err.as_str().map(|err| err.into())));
+            return Err(err.as_str().map(|err| err.into()));
         }
 
         let parsed_input = parsed_input_res.ok().unwrap();
@@ -168,21 +174,21 @@ impl Command for MoveCommand {
             },
         };
 
-        let res = inputted_move.try_to_valid(&prog_vars.game);
+        let res = inputted_move.try_to_valid(&mut_vars.game);
         if res.is_err() {
-            return prog_vars.with_result(Err(Some(
+            return Err(Some(
                         res.err()
                             .unwrap()
                             .move_err()
                             .to_string()
                             .into())
-                    ));
+                    );
         }
         let res = res.ok().unwrap();
 
-        prog_vars.game.moves.push(res);
+        mut_vars.game.moves.push(res);
         
-        prog_vars.with_result(Ok(None))
+        Ok(None)
     }
 }
 
@@ -191,7 +197,12 @@ impl Command for HelpCommand {
     fn name(&self) -> &'static str { "help" }
     fn about(&self) -> &'static str { "Give help for a command" }
     fn usage(&self) -> Option<&'static str> { Some("[command]") }
-    fn run<'a>(&'a self, prog_vars: ProgramVariables<'a>, args: &CommandLineArguments) -> CommandReturn<'a> {
+    fn run(
+        &self,
+        immut_vars: &ImmutProgVars,
+        _: &mut MutProgVars,
+        args: &CommandLineArguments
+    ) -> CommandResult {
         use clap::Parser;
         #[derive(Parser)]
         struct HelpCommandArgs {
@@ -201,21 +212,21 @@ impl Command for HelpCommand {
         let result = args.try_parse_to::<HelpCommandArgs>();
         if result.is_err() {
             let err = result.err().unwrap();
-            return prog_vars.with_result(Err(err));
+            return Err(err);
         }
 
         let command = result.ok().unwrap().command;
 
-        let var_command = prog_vars.commands.find(&command);
+        let var_command = immut_vars.commands.find(&command);
         match var_command {
             Some(found) => {
                 println!("{}: {}", "About".blue(), found.about());
-                prog_vars.with_result(Ok(None))
+                Ok(None)
             }
-            None => prog_vars.with_result(Err(Some(
+            None => Err(Some(
                         format!("Command \"{}\" does not exist, therefore there is no about for it", command)
                         .into())
-                    )),
+                    ),
         }
     }
 }
@@ -225,7 +236,12 @@ impl Command for EchoCommand {
     fn name(&self) -> &'static str { "echo" }
     fn about(&self) -> &'static str { "Prints something according to the single argument passed" }
     fn usage(&self) -> Option<&'static str> { Some("$[variable]") }
-    fn run<'a>(&'a self, prog_vars: ProgramVariables<'a>, args: &CommandLineArguments) -> CommandReturn<'a> {
+    fn run(
+        &self,
+        _: &ImmutProgVars,
+        _: &mut MutProgVars,
+        args: &CommandLineArguments
+    ) -> CommandResult {
         use clap::Parser;
         #[derive(Parser)]
         struct VariablePassed {
@@ -235,12 +251,12 @@ impl Command for EchoCommand {
         let result = args.try_parse_to::<VariablePassed>();
         if result.is_err() {
             let err = result.err().unwrap();
-            return prog_vars.with_result(Err(err));
+            return Err(err);
         }
 
         let variable = result.ok().unwrap().var;
         
-        prog_vars.with_result(Ok(Some(format!("Got variable: {}", variable).into())))
+        Ok(Some(format!("Got variable: {}", variable).into()))
     }
 }
 
@@ -264,14 +280,19 @@ impl Command for ExitCommand {
     fn name(&self) -> &'static str { "exit" }
     fn about(&self) -> &'static str { "Exits the program" }
     fn usage(&self) -> Option<&'static str> { None }
-    fn run<'a>(&'a self, mut prog_vars: ProgramVariables<'a>, args: &CommandLineArguments) -> CommandReturn<'a> {
+    fn run(
+        &self,
+        _: &ImmutProgVars,
+        mut_vars: &mut MutProgVars,
+        args: &CommandLineArguments
+    ) -> CommandResult {
         let no_args_result = TakesNoArguments::error_if_supplied(args);
         if no_args_result.is_err() {
-            return prog_vars.with_result(no_args_result);
+            return no_args_result;
         }
         
-        prog_vars.is_running = false;
-        prog_vars.with_result(Ok(Some("Bye bye!".into())))
+        mut_vars.is_running = false;
+        Ok(Some("Bye bye!".into()))
     }
 }
 struct VersionCommand;
@@ -279,21 +300,40 @@ impl Command for VersionCommand {
     fn name(&self) -> &'static str { "version" }
     fn about(&self) -> &'static str { "Displays the current version of the program" }
     fn usage(&self) -> Option<&'static str> { None }
-    fn run<'a>(&'a self, prog_vars: ProgramVariables<'a>, args: &CommandLineArguments) -> CommandReturn<'a> {
+    fn run(
+        &self,
+        immut_vars: &ImmutProgVars,
+        _: &mut MutProgVars,
+        args: &CommandLineArguments
+    ) -> CommandResult {
         let no_args_result = TakesNoArguments::error_if_supplied(args);
         if no_args_result.is_err() {
-            return prog_vars.with_result(no_args_result);
+            return no_args_result;
         }
 
-        println!("{} {}: {}",
-            prog_vars.program_name.to_string().bold(),
+        println!(
+            "{} {}: {}",
+            immut_vars.program_name.to_string().bold(),
             "version".bold(),
-            prog_vars.version);
+            immut_vars.version
+        );
 
-        prog_vars.with_result(Ok(None))
+        Ok(None)
     }
 }
 
+struct ImmutProgVars<'a> {
+    version: NonEmptyString,
+    program_name: NonEmptyString,
+    commands: &'a ProgramCommands,
+}
+
+use crate::config::Config;
+struct MutProgVars {
+    config: Config,
+    game: Game,
+    is_running: bool,
+}
 
 struct ProgramCommands(Vec<Box<dyn Command>>);
 impl ProgramCommands {
@@ -303,10 +343,15 @@ impl ProgramCommands {
         )
     }
 
-    fn run<'a>(&'a self, prog_vars: ProgramVariables<'a>, input: &CommandLineArguments) -> CommandReturn<'a> {
+    fn run<'a>(
+        &'a self,
+        immut_vars: &ImmutProgVars,
+        mut_vars: &mut MutProgVars,
+        input: &CommandLineArguments
+    ) -> CommandResult {
         match self.find(&input.to_vec()[0]) {
-            Some(cmd) => cmd.run(prog_vars, input),
-            None => prog_vars.with_result(Err(Some(format!("Command \"{}\" does not exist", input.to_vec()[0]).into()))),
+            Some(cmd) => cmd.run(immut_vars, mut_vars, input),
+            None => Err(Some(format!("Command \"{}\" does not exist", input.to_vec()[0]).into())),
         }
     }
 }
@@ -320,23 +365,6 @@ impl Default for ProgramCommands {
             Box::new(ExitCommand),
             Box::new(VersionCommand),
         ])
-    }
-}
-
-use crate::config::Config;
-#[derive(Clone)]
-struct ProgramVariables<'a> {
-    config: Config,
-    game: Game,
-    commands: &'a ProgramCommands,
-    is_running: bool,
-    version: NonEmptyString,
-    program_name: NonEmptyString,
-}
-
-impl<'a> ProgramVariables<'a> {
-    fn with_result(self, result: CommandResult) -> CommandReturn<'a> {
-        CommandReturn { prog_vars: self, result }
     }
 }
 
@@ -359,7 +387,7 @@ mod input {
     }
 }
 
-fn get_line_and_run(prog_vars: ProgramVariables) -> CommandReturn {
+fn get_line_and_run(immut_vars: &ImmutProgVars, mut_vars: &mut MutProgVars) -> CommandResult {
     let line = input::LineGot::new();
 
     match line {
@@ -367,36 +395,38 @@ fn get_line_and_run(prog_vars: ProgramVariables) -> CommandReturn {
             let line_as_string = got.get();
             
             if line_as_string.chars().into_iter().all(|ch| ch.is_whitespace()) {
-                return prog_vars.with_result(Ok(None));
+                return Ok(None);
             }
 
             let args = line_as_string.split_whitespace().collect::<Vec<_>>().into();
-            let cmd_return = prog_vars.commands.run(prog_vars, &args);
-            cmd_return
+            immut_vars.commands.run(immut_vars, mut_vars, &args)
         },
-        Err(error) => prog_vars.with_result(Err(Some(error.to_string().into()))),
+        Err(error) => Err(Some(error.to_string().into())),
     }
 }
 
 pub fn program_loop() {
-    let mut all_prog_vars = ProgramVariables {
-        game: Game::start_pos(),
-        config: Config::new(),
+    let immut_vars = ImmutProgVars {
         commands: &ProgramCommands::default(),
-        is_running: true,
         version: NonEmptyString::from_str("0.1").expect("please provide a non empty version string"),
         program_name: NonEmptyString::from_str("shess").expect("please provide a non empty program name"),
     };
 
-    while all_prog_vars.is_running {
+    let mut mut_vars = MutProgVars {
+        game: Game::start_pos(),
+        config: Config::new(),
+        is_running: true,
+    };
+
+    while mut_vars.is_running {
         use colored::Colorize;
         print!("{} ", "$".green());
         use std::io;
         use std::io::Write;
         io::stdout().flush().expect("Could not flush output");
 
-        let cmd_return = get_line_and_run(all_prog_vars.clone());
-        match cmd_return.result {
+        let cmd_result = get_line_and_run(&immut_vars, &mut mut_vars);
+        match cmd_result {
             Ok(ref ok) => match ok {
                 Some(msg) => print!("{msg}"),
                 None => {},
@@ -406,7 +436,5 @@ pub fn program_loop() {
                 None => {},
             }
         }
-
-        all_prog_vars = cmd_return.prog_vars;
     }
 }
