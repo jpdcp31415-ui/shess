@@ -30,8 +30,8 @@ pub struct Config {
     pub error_colour: Colour,
 }
 
-impl Config {
-    pub fn new() -> Config {
+impl Default for Config {
+    fn default() -> Self {
         Config {
             board_theme: String::from("emoji"),
             board_colour: Colour { red: 255, green: 255, blue: 255 },

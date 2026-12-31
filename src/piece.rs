@@ -26,10 +26,12 @@ pub enum PieceType {
     King,
 }
 
+use move_vec::MoveVector;
+use move_direc::MoveDirection;
 #[derive(PartialEq, Copy, Clone, Debug)]
 pub enum PieceMove {
-    Vector(Vec2<i32>),
-    Direction(Vec2<i32>, Option<u32>),
+    Vector(MoveVector),
+    Direction(MoveDirection),
 }
 
 impl PieceMove {
@@ -63,61 +65,119 @@ impl ToString for PieceSpecificErr {
     }
 }
 
+pub mod move_vec {
+    #[derive(Debug)]
+    struct TooBigMoveVector;
+
+    impl ToString for TooBigMoveVector {
+        fn to_string(&self) -> String {
+            "Could not create vector because of not being a possible size in a chess game".to_string()
+        }
+    }
+
+    use crate::vec2::Vec2;
+    #[derive(PartialEq, Debug, Clone, Copy)]
+    pub struct MoveVector(Vec2<i32>);
+    impl TryFrom<Vec2<i32>> for MoveVector {
+        type Error = TooBigMoveVector;
+        fn try_from(value: Vec2<i32>) -> Result<Self, Self::Error> {
+            if value.x >= 1 && value.x < 8 && value.y >= 1 && value.y < 8 {
+                Err(TooBigMoveVector)
+            } else {
+                Ok(Self(value))
+            }
+        }
+    }
+}
+
+mod move_direc {
+    use crate::vec2::Vec2;
+
+    #[derive(PartialEq, Copy, Clone, Debug)]
+    pub enum MoveDirection {
+        Up,
+        Down,
+        Left,
+        Right,
+        TopLeft,
+        TopRight,
+        BottomLeft,
+        BottomRight,
+    }
+
+    impl MoveDirection {
+        fn to_vec2(&self) -> Vec2<i32> {
+            match self {
+                MoveDirection::Up       => Vec2 { x:  0, y: -1 },
+                MoveDirection::Down     => Vec2 { x:  0, y:  1 },
+                MoveDirection::Left     => Vec2 { x: -1, y:  0 },
+                MoveDirection::Right    => Vec2 { x:  1, y:  0 },
+                MoveDirection::TopLeft      => Vec2 { x: -1, y: -1 },
+                MoveDirection::TopRight     => Vec2 { x:  1, y: -1 },
+                MoveDirection::BottomLeft   => Vec2 { x: -1, y:  1 },
+                MoveDirection::BottomRight  => Vec2 { x:  1, y:  1 },
+            }
+        }
+    }
+}
+
+static POSITION_CREATE_ERROR: &str = "Could not create position";
+
 impl PieceType {
     pub fn moves(&self) -> Vec<PieceMove> {
         match self {
             PieceType::Pawn => vec![
-                PieceMove::Vector(Vec2 {x:  0, y: -1}),
-                PieceMove::Vector(Vec2 {x:  0, y: -2}),
-                PieceMove::Vector(Vec2 {x: -1, y: -1}),
-                PieceMove::Vector(Vec2 {x:  1, y: -1}),
+                PieceMove::Vector(Vec2 {x:  0, y: -1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  0, y: -2}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x: -1, y: -1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  1, y: -1}.try_into().expect(POSITION_CREATE_ERROR)),
             ],
 
             PieceType::Knight => vec![
-                PieceMove::Vector(Vec2 {x:  1, y:  2}),
-                PieceMove::Vector(Vec2 {x:  2, y:  1}),
-                PieceMove::Vector(Vec2 {x:  2, y: -1}),
-                PieceMove::Vector(Vec2 {x:  1, y: -2}),
-                PieceMove::Vector(Vec2 {x: -1, y: -2}),
-                PieceMove::Vector(Vec2 {x: -2, y: -1}),
-                PieceMove::Vector(Vec2 {x: -2, y:  1}),
-                PieceMove::Vector(Vec2 {x: -1, y:  2}),
+                PieceMove::Vector(Vec2 {x:  1, y:  2}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  2, y:  1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  2, y: -1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  1, y: -2}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x: -1, y: -2}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x: -2, y: -1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x: -2, y:  1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x: -1, y:  2}.try_into().expect(POSITION_CREATE_ERROR)),
             ],
 
             PieceType::Bishop => vec![
-                PieceMove::Direction(Vec2 {x:  1, y:  1}, None),
-                PieceMove::Direction(Vec2 {x:  1, y: -1}, None),
-                PieceMove::Direction(Vec2 {x: -1, y: -1}, None),
-                PieceMove::Direction(Vec2 {x: -1, y:  1}, None),
+                PieceMove::Direction(MoveDirection::TopLeft),
+                PieceMove::Direction(MoveDirection::TopRight),
+                PieceMove::Direction(MoveDirection::BottomLeft),
+                PieceMove::Direction(MoveDirection::BottomRight),
             ],
 
             PieceType::Rook => vec![
-                PieceMove::Direction(Vec2 {x:  0, y:  1}, None),
-                PieceMove::Direction(Vec2 {x:  1, y:  0}, None),
-                PieceMove::Direction(Vec2 {x:  0, y: -1}, None),
-                PieceMove::Direction(Vec2 {x: -1, y:  0}, None),
+                PieceMove::Direction(MoveDirection::Up),
+                PieceMove::Direction(MoveDirection::Down),
+                PieceMove::Direction(MoveDirection::Left),
+                PieceMove::Direction(MoveDirection::Right),
             ],
 
             PieceType::Queen => vec![
-                PieceMove::Direction(Vec2 {x:  1, y:  1}, None),
-                PieceMove::Direction(Vec2 {x:  1, y: -1}, None),
-                PieceMove::Direction(Vec2 {x: -1, y: -1}, None),
-                PieceMove::Direction(Vec2 {x: -1, y:  1}, None),
-                PieceMove::Direction(Vec2 {x:  0, y:  1}, None),
-                PieceMove::Direction(Vec2 {x:  1, y:  0}, None),
-                PieceMove::Direction(Vec2 {x:  0, y: -1}, None),
-                PieceMove::Direction(Vec2 {x: -1, y:  0}, None),
+                PieceMove::Direction(MoveDirection::TopLeft),
+                PieceMove::Direction(MoveDirection::TopRight),
+                PieceMove::Direction(MoveDirection::BottomLeft),
+                PieceMove::Direction(MoveDirection::BottomRight),
+                PieceMove::Direction(MoveDirection::Up),
+                PieceMove::Direction(MoveDirection::Down),
+                PieceMove::Direction(MoveDirection::Left),
+                PieceMove::Direction(MoveDirection::Right),
             ],
 
             PieceType::King => vec![
-                PieceMove::Vector(Vec2 {x:  1, y:  1}),
-                PieceMove::Vector(Vec2 {x:  1, y: -1}),
-                PieceMove::Vector(Vec2 {x: -1, y: -1}),
-                PieceMove::Vector(Vec2 {x: -1, y:  1}),
-                PieceMove::Vector(Vec2 {x:  0, y:  1}),
-                PieceMove::Vector(Vec2 {x:  1, y:  0}),
-                PieceMove::Vector(Vec2 {x:  0, y: -1}),
-                PieceMove::Vector(Vec2 {x: -1, y:  0}),
+                PieceMove::Vector(Vec2 {x:  0, y:  1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  1, y:  0}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  0, y: -1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x: -1, y:  0}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  1, y:  1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  1, y:  1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x:  1, y: -1}.try_into().expect(POSITION_CREATE_ERROR)),
+                PieceMove::Vector(Vec2 {x: -1, y:  1}.try_into().expect(POSITION_CREATE_ERROR)),
             ],
         }
     }

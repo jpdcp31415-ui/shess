@@ -3,23 +3,26 @@ use crate::board::BoardSpace;
 use crate::game::Game;
 use crate::vec2::Vec2;
 
+use crate::piece::move_vec::MoveVector;
+use crate::board::position::BoardPosition;
+
 #[derive(Debug, Copy, Clone)]
 pub struct InputtedMove {
-    pub from_pos: Vec2<i32>,
-    pub to_pos: Vec2<i32>,
+    pub from_pos: BoardPosition,
+    pub to_pos: BoardPosition,
 }
 
 #[derive(Debug, Copy, Clone)]
 pub struct InCheckingMove {
-    pub from_pos: Vec2<i32>,
+    pub from_pos: BoardPosition,
     pub mover: Option<Piece>,
-    pub to_pos: Vec2<i32>,
+    pub to_pos: BoardPosition,
     pub attacked: Option<BoardSpace>,
 }
 
 impl InCheckingMove {
-    fn move_vec(&self) -> Vec2<i32> {
-        Vec2 {
+    fn move_vec(&self) -> MoveVector {
+        MoveVector {
             x: (self.to_pos.x - self.from_pos.x) as i32,
             y: (self.to_pos.y - self.from_pos.y) as i32,
         }
@@ -160,7 +163,7 @@ impl ToString for MoveErr {
 }
 
 impl InputtedMove {
-    fn move_vec(&self) -> Vec2<i32> {
+    fn move_vec(&self) -> MoveVector {
         Vec2 {
             x: (self.to_pos.x - self.from_pos.x) as i32,
             y: (self.to_pos.y - self.from_pos.y) as i32,
@@ -244,9 +247,9 @@ impl InputtedMove {
 
 #[derive(Debug, Copy, Clone)]
 pub struct InvalidMove {
-    from_pos: Vec2<i32>,
+    from_pos: BoardPosition,
     mover: Option<Piece>,
-    to_pos: Vec2<i32>,
+    to_pos: BoardPosition,
     attacked: Option<BoardSpace>,
     move_err: MoveErr,
 }
@@ -259,14 +262,14 @@ impl InvalidMove {
 
 #[derive(Debug, Copy, Clone)]
 pub struct ValidMove {
-    from_pos: Vec2<i32>,
-    mover: Piece,
-    to_pos: Vec2<i32>,
-    attacked: BoardSpace,
+    pub from_pos: BoardPosition,
+    pub mover: Piece,
+    pub to_pos: BoardPosition,
+    pub attacked: BoardSpace,
 }
 
 impl ValidMove {
-    pub fn move_vec(&self) -> Vec2<i32> {
+    pub fn move_vec(&self) -> MoveVector {
         Vec2 {
             x: (self.to_pos.x - self.from_pos.x) as i32,
             y: (self.to_pos.y - self.from_pos.y) as i32,

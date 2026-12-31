@@ -1,7 +1,7 @@
 use clap::Parser;
 use colored::Colorize;
 
-use string_types::{NonEmptyString, TrimmedString};
+use string_types::{IdentifierStr, NonEmptyString, TrimmedString};
 struct CommandMessage(TrimmedString);
 
 impl From<TrimmedString> for CommandMessage {
@@ -10,17 +10,19 @@ impl From<TrimmedString> for CommandMessage {
     }
 }
 
+static NON_TRIMMED_STRING_ERROR: &str = "please provide a trimmed string";
+
 impl From<&str> for CommandMessage {
     fn from(value: &str) -> Self {
         Self(TrimmedString::from_str(value)
-            .expect("Could not create the message because the string provided was not trimmed"))
+            .expect(NON_TRIMMED_STRING_ERROR))
     }
 }
 
 impl From<String> for CommandMessage {
     fn from(value: String) -> Self {
         Self(TrimmedString::from_str(&value.to_string())
-            .expect("Could not create the message because the string provided was not trimmed"))
+            .expect(NON_TRIMMED_STRING_ERROR))
     }
 }
 
@@ -38,6 +40,7 @@ struct KnownError {
 }
 
 impl KnownError {
+    #[must_use]
     fn help(self, help: TrimmedString) -> Self {
         Self { help: Some(help), ..self }
     }
@@ -53,7 +56,7 @@ impl From<&str> for KnownError {
     fn from(value: &str) -> Self {
         Self {
             error: TrimmedString::from_str(value)
-                    .expect("Could not create the message because the string provided was not trimmed"),
+                    .expect(NON_TRIMMED_STRING_ERROR),
             help: None
         }
     }
@@ -63,7 +66,7 @@ impl From<String> for KnownError {
     fn from(value: String) -> Self {
         Self {
             error: TrimmedString::from_str(&value)
-                    .expect("Could not create the message because the string provided was not trimmed"),
+                    .expect(NON_TRIMMED_STRING_ERROR),
             help: None
         }
     }
@@ -94,6 +97,7 @@ impl From<Vec<&str>> for CommandLineArguments {
 }
 
 impl CommandLineArguments {
+    #[must_use]
     fn try_parse_to<T: Parser>(&self) -> Result<T, Option<KnownError>> {
         T::try_parse_from(self.0.clone())
             .map_err(|err|
@@ -107,15 +111,18 @@ impl CommandLineArguments {
         self.to_vec()[0].clone()
     }
 
+    #[must_use]
     fn to_vec(&self) -> Vec<String> {
         self.0.clone()
     }
 }
 
 trait Command {
-    fn name(&self) -> &'static str;
-    fn about(&self) -> &'static str;
-    fn usage(&self) -> Option<&'static str>;
+    fn name(&self) -> TrimmedString;
+    fn about(&self) -> TrimmedString;
+    fn usage(&self) -> Option<TrimmedString>;
+
+    #[must_use]
     fn run(
         &self,
         immut_vars: &ImmutProgVars,
@@ -126,6 +133,7 @@ trait Command {
 
 /*    COMMANDS WITH ARGUMENTS    */
 
+use crate::boardtheme::{AllBoardThemes, StrTileFillReplace};
 use crate::game::Game;
 use crate::vec2::Vec2;
 
@@ -150,14 +158,15 @@ impl Command for MoveCommand {
             to_pos_y: u32,
         }
 
-        let parsed_input_res = MoveCmdArgs::try_parse_from(args.to_vec());
-    
-        if parsed_input_res.is_err() {
-            let err = parsed_input_res.err().unwrap().kind();
-            return Err(err.as_str().map(|err| err.into()));
-        }
-
-        let parsed_input = parsed_input_res.ok().unwrap();
+        let parsed_input = MoveCmdArgs::try_parse_from(
+            args.to_vec()
+        ).map_err(|err|
+            err.kind()
+                .as_str()
+                .map(|err|
+                    err.into()
+                )
+        )?;
 
         use crate::moverules::InputtedMove;
         let inputted_move = InputtedMove {
@@ -184,9 +193,20 @@ impl Command for MoveCommand {
                             .into())
                     );
         }
-        let res = res.ok().unwrap();
+        let mov = res.ok().unwrap();
+        mut_vars.game.move_piece(&mov);
+        mut_vars.game.moves.push(mov);
 
-        mut_vars.game.moves.push(res);
+        let theme = AllBoardThemes::find(
+            IdentifierStr::from_str(&mut_vars.config.board_theme)
+                .expect("could not make the string")
+        ).expect("could not find");
+        
+        let theme_settings = StrTileFillReplace {
+            
+        }
+
+        theme.print_board(&mut_vars.game.board); 
         
         Ok(None)
     }
@@ -197,6 +217,7 @@ impl Command for HelpCommand {
     fn name(&self) -> &'static str { "help" }
     fn about(&self) -> &'static str { "Give help for a command" }
     fn usage(&self) -> Option<&'static str> { Some("[command]") }
+
     fn run(
         &self,
         immut_vars: &ImmutProgVars,
@@ -209,14 +230,7 @@ impl Command for HelpCommand {
             command: String,
         }
 
-        let result = args.try_parse_to::<HelpCommandArgs>();
-        if result.is_err() {
-            let err = result.err().unwrap();
-            return Err(err);
-        }
-
-        let command = result.ok().unwrap().command;
-
+        let command = args.try_parse_to::<HelpCommandArgs>()?.command;
         let var_command = immut_vars.commands.find(&command);
         match var_command {
             Some(found) => {
@@ -248,14 +262,7 @@ impl Command for EchoCommand {
             var: String,
         }
 
-        let result = args.try_parse_to::<VariablePassed>();
-        if result.is_err() {
-            let err = result.err().unwrap();
-            return Err(err);
-        }
-
-        let variable = result.ok().unwrap().var;
-        
+        let variable = args.try_parse_to::<VariablePassed>()?.var;
         Ok(Some(format!("Got variable: {}", variable).into()))
     }
 }
@@ -397,7 +404,7 @@ fn get_line_and_run(immut_vars: &ImmutProgVars, mut_vars: &mut MutProgVars) -> C
             if line_as_string.chars().into_iter().all(|ch| ch.is_whitespace()) {
                 return Ok(None);
             }
-
+ 
             let args = line_as_string.split_whitespace().collect::<Vec<_>>().into();
             immut_vars.commands.run(immut_vars, mut_vars, &args)
         },
@@ -405,16 +412,18 @@ fn get_line_and_run(immut_vars: &ImmutProgVars, mut_vars: &mut MutProgVars) -> C
     }
 }
 
+static NON_EMPTY_STRING_ERROR: &str = "please provide a non empty string";
+
 pub fn program_loop() {
     let immut_vars = ImmutProgVars {
         commands: &ProgramCommands::default(),
-        version: NonEmptyString::from_str("0.1").expect("please provide a non empty version string"),
-        program_name: NonEmptyString::from_str("shess").expect("please provide a non empty program name"),
+        version: NonEmptyString::from_str("0.1").expect(NON_EMPTY_STRING_ERROR),
+        program_name: NonEmptyString::from_str("shess").expect(NON_EMPTY_STRING_ERROR),
     };
 
     let mut mut_vars = MutProgVars {
         game: Game::start_pos(),
-        config: Config::new(),
+        config: Config::default(),
         is_running: true,
     };
 

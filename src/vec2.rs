@@ -65,6 +65,15 @@ impl Vec2<i32> {
     }
 }
 
+impl Vec2<usize> {
+    pub fn is_in_board_bounds(&self) -> bool {
+        match self {
+            Vec2 {x: 0..8, y: 0..8} => true,
+            _ => false,
+        }
+    }
+}
+
 impl<T> Add for Vec2<T>
 where
     T: Add<Output = T>

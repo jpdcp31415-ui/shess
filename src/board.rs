@@ -24,11 +24,43 @@ impl BoardSpace {
     }
 }
 
+pub mod position {
+    struct OutOfBoundsBoardPos;
+
+    impl ToString for OutOfBoundsBoardPos {
+        fn to_string(&self) -> String {
+            "Could not create a board position because it is out of bounds".to_string()
+        }
+    }
+
+    use crate::vec2::Vec2;
+    #[derive(PartialEq, Debug, Clone, Copy)]
+    pub struct BoardPosition(Vec2<usize>);
+
+    impl BoardPosition {
+        pub fn as_vec2(&self) -> Vec2<usize> {
+            self.0
+        }
+    }
+
+    impl TryFrom<Vec2<usize>> for BoardPosition {
+        type Error = OutOfBoundsBoardPos;
+        fn try_from(value: Vec2<usize>) -> Result<Self, Self::Error> {
+            if value.is_in_board_bounds() {
+                Err(OutOfBoundsBoardPos)
+            } else {
+                Ok(Self(value))
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Board {
     data: [[BoardSpace; 8]; 8],
 }
 
+use position::BoardPosition;
 impl Board {
     pub fn new() -> Self {
         use std::array::repeat;
@@ -75,27 +107,19 @@ impl Board {
         }
     }            
 
-    pub fn at(&self, pos: Vec2<i32>) -> &BoardSpace {
-        if pos.is_in_board_bounds() {
-            return &self.data[pos.y as usize][pos.x as usize];
-        }
-
-        panic!("Cannot get BoardSpace out of bounds at: {{{}, {}}}", pos.x, pos.y);
+    pub fn at(&self, pos: BoardPosition) -> &BoardSpace {
+        return &self.data[pos.as_vec2().y as usize][pos.as_vec2().x as usize];
     }
 
-    pub fn at_mut(&mut self, pos: Vec2<i32>) -> &mut BoardSpace {
-        if pos.is_in_board_bounds() {
-            return &mut self.data[pos.y as usize][pos.x as usize];
-        }
-
-        panic!("Cannot get BoardSpace out of bounds at: {{{}, {}}}", pos.x, pos.y);
+    pub fn at_mut(&mut self, pos: BoardPosition) -> &mut BoardSpace {
+        return &mut self.data[pos.as_vec2().y as usize][pos.as_vec2().x as usize];
     }
 
     pub fn flip_ver(&mut self) {
         for y in 0..4 {
             for x in 0..8 {
-                let pos = Vec2{x,y};
-                *self.at_mut(pos) = *self.at(pos.invert_board_y());
+                let pos = Vec2::<usize>{x,y};
+                *self.at_mut(pos) = *self.at(pos.invert_board_y().try_into().unwrap());
             }
         }
     }

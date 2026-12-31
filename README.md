@@ -1,6 +1,6 @@
 # Shess
 
-[logo.png](Shess Logo)
+![logo.png](Shess Logo)
 
 ## What is it?
 

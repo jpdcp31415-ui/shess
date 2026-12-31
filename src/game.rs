@@ -1,7 +1,7 @@
 use strum::IntoEnumIterator;
 
 use crate::piece::{PieceColour, PieceType};
-use crate::board::Board;
+use crate::board::{Board, BoardSpace};
 use crate::moverules::{InputtedMove, ValidMove};
 
 #[derive(Debug, Clone)]
@@ -26,6 +26,11 @@ impl Game {
             player: Some(PieceColour::White),
             moves: Vec::new(),
         }
+    }
+
+    pub fn move_piece(&mut self, mov: &ValidMove) {
+        *self.board.at_mut(mov.to_pos) = BoardSpace::Some(mov.mover);
+        *self.board.at_mut(mov.from_pos) = BoardSpace::Blank;
     }
 
     pub fn is_in_check(&self) -> bool {

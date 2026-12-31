@@ -5,56 +5,64 @@ struct StrTileFillArgs {
     fill: char,
 }
 
+use array2d::Array2D;
+
 mod tile {
+    use array2d::Array2D;
     #[derive(Clone, Debug)]
-    pub struct StrTile {
-        data: Vec<String>,
-    }
+    pub struct StrTile(Array2D<char>);
 
     use super::{StrTileFillArgs, CharFillReplace};
-    impl StrTile {
-        pub fn from(data: &Vec<String>) -> Self {
-            assert!(data.len() > 0);
 
-            let line_len = data[0].chars().count();
-            for line in data {
+    impl From<Array2D<char>> for StrTile {
+        fn from(value: Array2D<char>) -> Self {
+            assert!(value.num_rows() > 0);
+            assert!(value.num_columns() > 0);
+            Self(value)
+        }
+    }
+
+    impl From<&Vec<String>> for StrTile {
+        fn from(value: &Vec<String>) -> Self {
+            assert!(value.len() > 0);
+
+            for line in value {
                 assert!(line.len() > 0);
-                if line.chars().count() != line_len {
-                    panic!("Cannot have a StrTile with different lengths, {}: {} != {}: {}", data.first().unwrap(), line_len, line, line.len());
-                }
             }
 
-            Self {
-                data: data.clone(),
-            }
+            Self(
+                Array2D::<char>::from_rows(
+                    &value.iter().map(|s|
+                        s.chars().collect::<Vec<char>>()
+                    ).collect::<Vec<Vec<char>>>())
+                .expect("Could not make the StrTile")
+            )
         }
+    }
 
+    impl StrTile {
         pub fn get_row(&self, index: usize) -> String {
-            self.data[index].clone()
+            self.0.as_rows()[index].iter().collect::<String>()
         }
 
-        pub fn filled_with(args: StrTileFillArgs) -> Self {
-            let mut data: Vec<String> = vec![];
-            for _ in 0..args.height {
-                let _ = data.push_mut(args.fill.to_string().repeat(args.width));
-            }
-            StrTile { data }
-        }
-
-        pub fn num_columns(&self) -> usize {
-            self.data[0].chars().count()
-        }
-
-        pub fn num_lines(&self) -> usize {
-            self.data.len()
+        pub fn get(&self) -> Array2D<char> {
+            self.0.clone()
         }
 
         pub fn replaced_fill(&self, fill_char: char, to_char: char) -> Self {
-            let mut copy = self.clone();
-            for row in copy.data.iter_mut() {
-                *row = row.replace(fill_char, &to_char.to_string());
-            }
-            copy
+            Self(
+                Array2D::from_rows(
+                    &self.0.as_rows()
+                            .iter()
+                            .map(|arr|
+                                arr.iter().map(|ch| if *ch == fill_char {
+                                    to_char
+                                } else {
+                                    *ch
+                                }).collect()
+                            ).collect::<Vec<Vec<char>>>()
+                    ).expect("Could not replace fill")
+                )
         }
 
         pub fn replaced_fill_if_some(&self, fill_from_to: Option<CharFillReplace>) -> Self {
@@ -67,70 +75,17 @@ mod tile {
 }
 
 use tile::StrTile;
-#[derive(Clone, Debug)]
-struct Map12ToStrTile {
-            /*  white  *//*  black  */
-    pawn:   (StrTile, StrTile),
-    knight: (StrTile, StrTile),
-    bishop: (StrTile, StrTile),
-    rook:   (StrTile, StrTile),
-    queen:  (StrTile, StrTile),
-    king:   (StrTile, StrTile),
-}
 
 use std::str::FromStr;
 
-use crate::piece::{Piece, PieceColour};
-impl Map12ToStrTile {
-    fn map_to_tile(&self, piece: Piece) -> StrTile {
-        use crate::piece::{PieceColour, PieceType};
-        match piece {
-            Piece { colour: PieceColour::White, piece_type: PieceType::Pawn   } => self.pawn.0.clone(),
-            Piece { colour: PieceColour::White, piece_type: PieceType::Knight } => self.knight.0.clone(),
-            Piece { colour: PieceColour::White, piece_type: PieceType::Bishop } => self.bishop.0.clone(),
-            Piece { colour: PieceColour::White, piece_type: PieceType::Rook   } => self.rook.0.clone(),
-            Piece { colour: PieceColour::White, piece_type: PieceType::Queen  } => self.queen.0.clone(),
-            Piece { colour: PieceColour::White, piece_type: PieceType::King   } => self.king.0.clone(),
+use crate::piece::{Piece, PieceType, PieceColour};
 
-            Piece { colour: PieceColour::Black, piece_type: PieceType::Pawn   } => self.pawn.1.clone(),
-            Piece { colour: PieceColour::Black, piece_type: PieceType::Knight } => self.knight.1.clone(),
-            Piece { colour: PieceColour::Black, piece_type: PieceType::Bishop } => self.bishop.1.clone(),
-            Piece { colour: PieceColour::Black, piece_type: PieceType::Rook   } => self.rook.1.clone(),
-            Piece { colour: PieceColour::Black, piece_type: PieceType::Queen  } => self.queen.1.clone(),
-            Piece { colour: PieceColour::Black, piece_type: PieceType::King   } => self.king.1.clone(),
-        }
-    }
-}
-
-#[derive(Clone, Debug)]
-struct Map6ToStrTile {
-    pawn:   StrTile,
-    knight: StrTile,
-    bishop: StrTile,
-    rook:   StrTile,
-    queen:  StrTile,
-    king:   StrTile,
-}
-
-impl Map6ToStrTile {
-    fn map_to_tile(&self, piece: Piece, fill_from_to: Option<CharFillReplace>) -> StrTile {
-        use crate::piece::PieceType;
-        match piece {
-            Piece { piece_type: PieceType::Pawn,   .. } => self.pawn.replaced_fill_if_some(fill_from_to),
-            Piece { piece_type: PieceType::Knight, .. } => self.knight.replaced_fill_if_some(fill_from_to),
-            Piece { piece_type: PieceType::Bishop, .. } => self.bishop.replaced_fill_if_some(fill_from_to),
-            Piece { piece_type: PieceType::Rook,   .. } => self.rook.replaced_fill_if_some(fill_from_to),
-            Piece { piece_type: PieceType::Queen,  .. } => self.queen.replaced_fill_if_some(fill_from_to),
-            Piece { piece_type: PieceType::King,   .. } => self.king.replaced_fill_if_some(fill_from_to),
-        }
-    }
-}
-
+use std::collections::HashMap;
 #[derive(Clone, Debug)]
 enum PieceToTileType {
-    NoFill(Map12ToStrTile),
+    NoFill(HashMap<Piece, StrTile>),
     WithFill {
-        map: Map6ToStrTile,
+        map: HashMap<PieceType, StrTile>,
         fill_char: Option<char>
     },
 }
@@ -139,12 +94,16 @@ use crate::board::BoardSpace;
 impl PieceToTileType {
     fn map_to_tile(&self, space: BoardSpace, tile_fill_replace: StrTileFillReplace) -> StrTile {
         if space.is_blank() {
-            return StrTile::filled_with(tile_fill_replace.blank);
+            return StrTile::from(Array2D::<char>::filled_with(
+                tile_fill_replace.blank.fill,
+                tile_fill_replace.blank.width,
+                tile_fill_replace.blank.height,
+            ));
         }
 
         let piece = space.as_piece();
         match self {
-            PieceToTileType::NoFill(map) => map.map_to_tile(piece),
+            PieceToTileType::NoFill(map) => map.key(piece),
             PieceToTileType::WithFill { map, fill_char } if piece.colour == PieceColour::White =>
                 map.map_to_tile(piece, tile_fill_replace.white),
             PieceToTileType::WithFill { map, fill_char } if piece.colour == PieceColour::Black =>
@@ -161,13 +120,13 @@ struct CharFillReplace {
 }
 
 #[derive(Copy, Clone)]
-struct StrTileFillReplace {
-    blank: StrTileFillArgs,
-    white: Option<CharFillReplace>,
-    black: Option<CharFillReplace>,
+pub struct StrTileFillReplace {
+    pub blank: StrTileFillArgs,
+    pub white: Option<CharFillReplace>,
+    pub black: Option<CharFillReplace>,
 }
 
-mod theme {
+pub mod theme {
     use string_types::IdentifierStr;
     use super::PieceToTileType;
     #[derive(Clone, Debug)]
@@ -188,7 +147,14 @@ mod theme {
             self.name.clone()
         }
 
-        pub fn print_board(&self, board: &Board) {
+        pub fn print_board(&self, board: &Board, settings: StrTileFillReplace) {
+            board.loop_all_spaces(|space| {
+                let tile = self.tile_for(space, settings);
+                
+                for i in 0..tile.num_lines() {
+                    println!("{}", tile.get_row(i));
+                }
+            });
         }
 
         pub fn tile_for(&self, space: BoardSpace, theme_settings: StrTileFillReplace) -> StrTile {

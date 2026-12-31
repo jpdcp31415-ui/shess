@@ -17,7 +17,8 @@ fn main() {
     use colored::Colorize;
 
     // Welcome message
-    println!(
+
+    let welcome_msg = format!(
 r#"    Welcome to {}
      ,-=o#######o=-,
     //             \\
@@ -34,17 +35,22 @@ r#"    Welcome to {}
   ;  |   | |       ;    ;   v
   ;  |   | |       ;    ;    
 --   '   ' '---- --   --    0
-     "#.blue().bold());
 
-    println!(
-"Shess is a program for playing chess
-but only using linux-like commands:
+The word \"Shess\" is a combination
+of the words: \"chess\" and \"shell\"
+
+The shess project is similar to that of the
+gnuchess project except it is made in Rust
+and uses linux-like commands:
 eg.: `mv <pos-x> <pos-y> <mov-x> <mov-y>`
  - `pos` is the position from a place in the board
  - `mov` is the diference from the place moving form
    to the position moving to
 
-Use `help <command>` to get text about a command");
+Use `help <command>` to get text about a command
+     "#.blue().bold());
+
+    println!("{}", welcome_msg);
 
     use command::program_loop;
     program_loop();
